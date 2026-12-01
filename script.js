@@ -1,283 +1,191 @@
-/* ==========================================
-   PERFUME MIKI
-   JAVASCRIPT · LUJO Y ELEGANCIA
-========================================== */
+/* =====================================
+   PERFUMES MIKI - JAVASCRIPT
+===================================== */
 
-
-/* ==========================================
+/* =====================================
    CONFIGURACIÓN
-========================================== */
+===================================== */
 
-// IMPORTANTE:
-// Escribe tu número de WhatsApp con código de país.
-// Colombia: 57 + número celular.
-// Ejemplo: "573001234567"
-
+// Coloca tu número de WhatsApp con indicativo.
+// Ejemplo de formato para Colombia: 57XXXXXXXXXX
 const telefono = "";
 
 
-/* ==========================================
+/* =====================================
    PRODUCTOS
-========================================== */
+===================================== */
 
 const productos = [
+    { id: 1, nombre: "Black Aoud", precio: 320000, categoria: "hombre" },
+    { id: 2, nombre: "Wood & Spices", precio: 290000, categoria: "hombre" },
+    { id: 3, nombre: "Oud Tobacco", precio: 310000, categoria: "hombre" },
 
-    {
-        id: 1,
-        nombre: "Sauvage Dior",
-        precio: 280000
-    },
+    { id: 4, nombre: "Dark Purple", precio: 300000, categoria: "mujer" },
+    { id: 5, nombre: "Roses Musk", precio: 285000, categoria: "mujer" },
+    { id: 6, nombre: "Pure Gold", precio: 295000, categoria: "mujer" },
 
-    {
-        id: 2,
-        nombre: "Bleu de Chanel",
-        precio: 320000
-    },
-
-    {
-        id: 3,
-        nombre: "One Million",
-        precio: 250000
-    },
-
-    {
-        id: 4,
-        nombre: "Good Girl",
-        precio: 290000
-    },
-
-    {
-        id: 5,
-        nombre: "La Vie Est Belle",
-        precio: 270000
-    },
-
-    {
-        id: 6,
-        nombre: "Acqua di Gio",
-        precio: 260000
-    },
-
-    {
-        id: 7,
-        nombre: "212 VIP",
-        precio: 240000
-    },
-
-    {
-        id: 8,
-        nombre: "Invictus",
-        precio: 230000
-    },
-
-    {
-        id: 9,
-        nombre: "Versace Eros",
-        precio: 275000
-    }
-
+    { id: 7, nombre: "Chocolate Greedy", precio: 280000, categoria: "unisex" },
+    { id: 8, nombre: "Arabians Tonka", precio: 330000, categoria: "unisex" },
+    { id: 9, nombre: "Arabians Rose Leather", precio: 315000, categoria: "unisex" }
 ];
 
 
-/* ==========================================
-   CARRITO
-========================================== */
+/* =====================================
+   FORMATO DE PRECIOS
+===================================== */
+
+function formatoPrecio(valor) {
+    return new Intl.NumberFormat("es-CO", {
+        style: "currency",
+        currency: "COP",
+        maximumFractionDigits: 0
+    }).format(valor);
+}
+
+
+/* =====================================
+   CARRITO DE COMPRAS
+===================================== */
 
 let carrito = [];
 
-
-// CARGAR CARRITO GUARDADO
-
 try {
-
-    const carritoGuardado = localStorage.getItem("perfumeMikiCarrito");
-
-    if (carritoGuardado) {
-
-        carrito = JSON.parse(carritoGuardado);
-
-    }
-
-} catch (error) {
-
-    carrito = [];
-
-}
-
-
-/* ==========================================
-   GUARDAR CARRITO
-========================================== */
-
-function guardarCarrito() {
-
-    localStorage.setItem(
-        "perfumeMikiCarrito",
-        JSON.stringify(carrito)
+    const carritoGuardado = JSON.parse(
+        localStorage.getItem("carritoPerfumeMiki")
     );
 
+    if (Array.isArray(carritoGuardado)) {
+        carrito = carritoGuardado
+            .map(item => {
+                const producto = productos.find(p => p.id === item.id);
+
+                if (!producto) return null;
+
+                return {
+                    ...producto,
+                    cantidad: Math.max(1, Number(item.cantidad) || 1)
+                };
+            })
+            .filter(Boolean);
+    }
+} catch (error) {
+    carrito = [];
 }
 
 
-/* ==========================================
-   AGREGAR AL CARRITO
-========================================== */
+function guardarCarrito() {
+    localStorage.setItem(
+        "carritoPerfumeMiki",
+        JSON.stringify(carrito)
+    );
+}
+
+
+/* =====================================
+   AGREGAR PRODUCTOS
+===================================== */
 
 function agregarCarrito(id) {
 
     const producto = productos.find(p => p.id === id);
 
-    if (!producto) {
+    if (!producto) return;
 
-        mostrarNotificacion("Producto no encontrado.");
+    const productoExistente = carrito.find(p => p.id === id);
 
-        return;
-
-    }
-
-
-    const productoExiste = carrito.find(p => p.id === id);
-
-
-    if (productoExiste) {
-
-        productoExiste.cantidad++;
-
+    if (productoExistente) {
+        productoExistente.cantidad++;
     } else {
-
         carrito.push({
-
             ...producto,
-
             cantidad: 1
-
         });
-
     }
-
 
     guardarCarrito();
-
     actualizarCarrito();
-
-    mostrarNotificacion(
-        producto.nombre + " agregado a tu carrito ✨"
-    );
-
+    mostrarMensaje(`${producto.nombre} agregado al carrito`);
 }
 
 
-/* ==========================================
+/* =====================================
    ACTUALIZAR CARRITO
-========================================== */
+===================================== */
 
 function actualizarCarrito() {
 
     const lista = document.getElementById("lista-carrito");
-
-    const totalHTML = document.getElementById("total");
-
+    const totalElemento = document.getElementById("total");
     const contador = document.getElementById("cart-count");
 
-
-    if (!lista || !totalHTML) return;
-
-
-    lista.innerHTML = "";
-
-
     let total = 0;
-
     let cantidadTotal = 0;
 
+    if (lista) {
 
-    if (carrito.length === 0) {
+        lista.innerHTML = "";
 
-        lista.innerHTML = `
+        if (carrito.length === 0) {
+            lista.innerHTML = `
+                <p class="carrito-vacio">
+                    Tu carrito está vacío.
+                </p>
+            `;
+        }
 
-            <p class="empty-cart">
+        carrito.forEach(producto => {
 
-                Aún no has elegido una fragancia.
+            const subtotal = producto.precio * producto.cantidad;
 
-            </p>
+            total += subtotal;
+            cantidadTotal += producto.cantidad;
 
-        `;
+            const elemento = document.createElement("div");
 
-    }
+            elemento.classList.add("cart-item");
 
+            elemento.innerHTML = `
+                <div>
+                    <h3>${producto.nombre}</h3>
+                    <p>${formatoPrecio(producto.precio)}</p>
 
-    carrito.forEach(producto => {
+                    <div class="cart-controls">
+                        <button onclick="cambiarCantidad(${producto.id}, -1)">−</button>
 
-        const subtotal = producto.precio * producto.cantidad;
+                        <span>${producto.cantidad}</span>
 
-        total += subtotal;
-
-        cantidadTotal += producto.cantidad;
-
-
-        lista.innerHTML += `
-
-            <div class="producto-carrito">
+                        <button onclick="cambiarCantidad(${producto.id}, 1)">+</button>
+                    </div>
+                </div>
 
                 <div>
+                    <strong>${formatoPrecio(subtotal)}</strong>
 
-                    <h3>${producto.nombre}</h3>
-
-                    <p>
-                        Precio:
-                        ${formatoPrecio(producto.precio)}
-                    </p>
-
-                    <p>
-                        Cantidad:
-                        ${producto.cantidad}
-                    </p>
-
-                    <p>
-                        Subtotal:
-                        ${formatoPrecio(subtotal)}
-                    </p>
-
-                </div>
-
-                <div class="cart-actions">
-
-                    <button onclick="cambiarCantidad(${producto.id}, -1)">
-                        −
-                    </button>
-
-                    <button onclick="cambiarCantidad(${producto.id}, 1)">
-                        +
-                    </button>
-
-                    <button onclick="eliminarProducto(${producto.id})">
+                    <button
+                        class="remove-btn"
+                        onclick="eliminarProducto(${producto.id})">
                         Eliminar
                     </button>
-
                 </div>
+            `;
 
-            </div>
-
-        `;
-
-    });
-
-
-    totalHTML.innerText = "Total: " + formatoPrecio(total);
-
-
-    if (contador) {
-
-        contador.innerText = cantidadTotal;
-
+            lista.appendChild(elemento);
+        });
     }
 
+    if (totalElemento) {
+        totalElemento.textContent = formatoPrecio(total);
+    }
+
+    if (contador) {
+        contador.textContent = cantidadTotal;
+    }
 }
 
 
-/* ==========================================
+/* =====================================
    CAMBIAR CANTIDAD
-========================================== */
+===================================== */
 
 function cambiarCantidad(id, cambio) {
 
@@ -285,106 +193,66 @@ function cambiarCantidad(id, cambio) {
 
     if (!producto) return;
 
-
     producto.cantidad += cambio;
 
-
     if (producto.cantidad <= 0) {
-
-        eliminarProducto(id);
-
-        return;
-
+        carrito = carrito.filter(p => p.id !== id);
     }
 
-
     guardarCarrito();
-
     actualizarCarrito();
-
 }
 
 
-/* ==========================================
+/* =====================================
    ELIMINAR PRODUCTO
-========================================== */
+===================================== */
 
 function eliminarProducto(id) {
 
     carrito = carrito.filter(p => p.id !== id);
 
     guardarCarrito();
-
     actualizarCarrito();
 
-    mostrarNotificacion("Producto eliminado del carrito.");
-
+    mostrarMensaje("Producto eliminado");
 }
 
 
-/* ==========================================
+/* =====================================
    VACIAR CARRITO
-========================================== */
+===================================== */
 
 function vaciarCarrito() {
-
-    if (carrito.length === 0) {
-
-        mostrarNotificacion("Tu carrito ya está vacío.");
-
-        return;
-
-    }
-
 
     carrito = [];
 
     guardarCarrito();
-
     actualizarCarrito();
 
-    mostrarNotificacion("Carrito vaciado correctamente.");
-
+    mostrarMensaje("Carrito vaciado");
 }
 
 
-/* ==========================================
-   FINALIZAR COMPRA
-========================================== */
+/* =====================================
+   COMPRAR POR WHATSAPP
+===================================== */
 
-function finalizarCompra() {
+function comprarWhatsApp() {
 
     if (carrito.length === 0) {
-
-        mostrarNotificacion(
-            "Agrega una fragancia antes de realizar tu pedido."
-        );
-
+        mostrarMensaje("Tu carrito está vacío");
         return;
-
     }
-
 
     if (!telefono) {
-
-        mostrarNotificacion(
-            "Configura tu número de WhatsApp en script.js."
-        );
-
+        mostrarMensaje("Primero configura tu número de WhatsApp");
         return;
-
     }
 
+    let mensaje = "¡Hola! Quiero realizar este pedido en Perfume Miki:\n\n";
 
     let total = 0;
-
-
-    let mensaje =
-
-        "✨ *PERFUME MIKI* ✨\n" +
-
-        "Nuevo pedido de fragancias\n\n";
-
 
     carrito.forEach(producto => {
 
@@ -392,286 +260,222 @@ function finalizarCompra() {
 
         total += subtotal;
 
-
-        mensaje +=
-
-            "🧴 " + producto.nombre + "\n" +
-
-            "Cantidad: " + producto.cantidad + "\n" +
-
-            "Precio: " + formatoPrecio(producto.precio) + "\n" +
-
-            "Subtotal: " + formatoPrecio(subtotal) + "\n\n";
-
+        mensaje += `• ${producto.nombre}\n`;
+        mensaje += `Cantidad: ${producto.cantidad}\n`;
+        mensaje += `Subtotal: ${formatoPrecio(subtotal)}\n\n`;
     });
 
+    mensaje += `TOTAL: ${formatoPrecio(total)}`;
 
-    mensaje +=
-
-        "💰 *TOTAL: " + formatoPrecio(total) + "*\n\n" +
-
-        "Hola, quiero realizar este pedido.";
-
-
-    const enlace =
-
-        "https://wa.me/" +
-
-        telefono +
-
-        "?text=" +
-
-        encodeURIComponent(mensaje);
-
+    const enlace = `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
 
     window.open(enlace, "_blank");
-
 }
 
 
-/* ==========================================
-   FORMATO DE PRECIOS
-========================================== */
+/* =====================================
+   BUSCADOR Y FILTROS
+===================================== */
 
-function formatoPrecio(valor) {
+let categoriaActual = "todos";
 
-    return new Intl.NumberFormat("es-CO", {
+function filtrarProductos() {
 
-        style: "currency",
+    const buscador = document.getElementById("buscador");
 
-        currency: "COP",
+    const texto = buscador
+        ? buscador.value.toLowerCase().trim()
+        : "";
 
-        maximumFractionDigits: 0
+    const tarjetas = document.querySelectorAll(".product-card");
 
-    }).format(valor);
+    tarjetas.forEach(tarjeta => {
 
+        const nombre = tarjeta.textContent.toLowerCase();
+
+        const categoria = tarjeta.dataset.category;
+
+        const coincideTexto = nombre.includes(texto);
+
+        const coincideCategoria =
+            categoriaActual === "todos" ||
+            categoria === categoriaActual;
+
+        tarjeta.hidden = !(coincideTexto && coincideCategoria);
+    });
 }
 
 
-/* ==========================================
-   NOTIFICACIONES
-========================================== */
+/* =====================================
+   BOTONES DE CATEGORÍAS
+===================================== */
 
-let toastTimeout;
-
-
-function mostrarNotificacion(mensaje) {
-
-    const toast = document.getElementById("toast");
-
-    if (!toast) return;
-
-
-    toast.innerText = mensaje;
-
-    toast.classList.add("show");
-
-
-    clearTimeout(toastTimeout);
-
-
-    toastTimeout = setTimeout(() => {
-
-        toast.classList.remove("show");
-
-    }, 3000);
-
-}
-
-
-/* ==========================================
-   MENÚ PARA CELULARES
-========================================== */
-
-function configurarMenu() {
-
-    const boton = document.getElementById("menu-toggle");
-
-    const menu = document.getElementById("main-nav");
-
-
-    if (!boton || !menu) return;
-
+document.querySelectorAll(".filter-btn").forEach(boton => {
 
     boton.addEventListener("click", () => {
 
-        const abierto = menu.classList.toggle("active");
+        document.querySelectorAll(".filter-btn").forEach(btn => {
+            btn.classList.remove("active");
+        });
+
+        boton.classList.add("active");
+
+        categoriaActual = boton.dataset.filter;
+
+        filtrarProductos();
+    });
+});
 
 
-        boton.setAttribute(
-            "aria-expanded",
-            abierto
-        );
+/* =====================================
+   BUSCADOR EN TIEMPO REAL
+===================================== */
+
+const buscador = document.getElementById("buscador");
+
+if (buscador) {
+    buscador.addEventListener("input", filtrarProductos);
+}
 
 
-        boton.innerText = abierto ? "✕" : "☰";
+/* =====================================
+   MENÚ PARA CELULARES
+===================================== */
 
+const menuToggle = document.getElementById("menu-toggle");
+const mainNav = document.getElementById("main-nav");
+
+if (menuToggle && mainNav) {
+
+    menuToggle.addEventListener("click", () => {
+        mainNav.classList.toggle("active");
     });
 
-
-    menu.querySelectorAll("a").forEach(enlace => {
+    mainNav.querySelectorAll("a").forEach(enlace => {
 
         enlace.addEventListener("click", () => {
-
-            menu.classList.remove("active");
-
-            boton.setAttribute("aria-expanded", "false");
-
-            boton.innerText = "☰";
-
+            mainNav.classList.remove("active");
         });
 
     });
-
 }
 
 
-/* ==========================================
-   ANIMACIONES AL DESPLAZARSE
-========================================== */
+/* =====================================
+   MENSAJES EMERGENTES
+===================================== */
 
-function configurarAnimaciones() {
+function mostrarMensaje(texto) {
 
-    const elementos = document.querySelectorAll(".reveal");
+    let toast = document.getElementById("toast");
 
+    if (!toast) return;
 
-    if (!("IntersectionObserver" in window)) {
+    toast.textContent = texto;
 
-        elementos.forEach(elemento => {
+    toast.classList.add("show");
 
-            elemento.classList.add("visible");
-
-        });
-
-        return;
-
-    }
-
-
-    const observador = new IntersectionObserver(
-
-        (entradas, observer) => {
-
-            entradas.forEach(entrada => {
-
-                if (entrada.isIntersecting) {
-
-                    entrada.target.classList.add("visible");
-
-                    observer.unobserve(entrada.target);
-
-                }
-
-            });
-
-        },
-
-        {
-
-            threshold: 0.15
-
-        }
-
-    );
-
-
-    elementos.forEach(elemento => {
-
-        observador.observe(elemento);
-
-    });
-
+    setTimeout(() => {
+        toast.classList.remove("show");
+    }, 2500);
 }
 
 
-/* ==========================================
+/* =====================================
    FORMULARIO DE CONTACTO
-========================================== */
+===================================== */
 
 function enviarFormulario(evento) {
 
     evento.preventDefault();
 
-
     const nombre = document.getElementById("nombre").value.trim();
-
     const correo = document.getElementById("correo").value.trim();
+    const mensajeUsuario = document.getElementById("mensaje").value.trim();
 
-    const mensaje = document.getElementById("mensaje").value.trim();
-
-
-    if (!nombre || !correo || !mensaje) {
-
-        mostrarNotificacion(
-            "Por favor, completa todos los campos."
-        );
-
+    if (!nombre || !correo || !mensajeUsuario) {
+        mostrarMensaje("Completa todos los campos");
         return;
-
     }
-
 
     if (!telefono) {
-
-        mostrarNotificacion(
-            "Configura tu WhatsApp para recibir mensajes."
-        );
-
+        mostrarMensaje("Primero configura tu número de WhatsApp");
         return;
-
     }
 
+    const mensaje = `
+Hola, soy ${nombre}.
 
-    const texto =
+Mi correo es: ${correo}
 
-        "Hola, soy " + nombre + ".\n\n" +
+Mensaje:
+${mensajeUsuario}
+    `;
 
-        "Correo: " + correo + "\n\n" +
-
-        "Mensaje:\n" + mensaje;
-
-
-    const enlace =
-
-        "https://wa.me/" +
-
-        telefono +
-
-        "?text=" +
-
-        encodeURIComponent(texto);
-
+    const enlace = `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
 
     window.open(enlace, "_blank");
-
 }
 
 
-/* ==========================================
-   IR A LA TIENDA
-========================================== */
+/* =====================================
+   ANIMACIONES AL DESPLAZARSE
+===================================== */
 
-function irATienda() {
+const elementos = document.querySelectorAll(".reveal");
 
-    document.getElementById("tienda").scrollIntoView({
+if ("IntersectionObserver" in window) {
 
-        behavior: "smooth"
+    const observador = new IntersectionObserver((entradas, observer) => {
 
+        entradas.forEach(entrada => {
+
+            if (entrada.isIntersecting) {
+
+                entrada.target.classList.add("visible");
+
+                observer.unobserve(entrada.target);
+            }
+
+        });
+
+    }, {
+        threshold: 0.15
+    });
+
+    elementos.forEach(elemento => {
+        observador.observe(elemento);
+    });
+
+} else {
+
+    elementos.forEach(elemento => {
+        elemento.classList.add("visible");
     });
 
 }
 
 
-/* ==========================================
+/* =====================================
+   IR A LA TIENDA
+===================================== */
+
+function irATienda() {
+
+    const tienda = document.getElementById("tienda");
+
+    if (tienda) {
+        tienda.scrollIntoView({
+            behavior: "smooth"
+        });
+    }
+}
+
+
+/* =====================================
    INICIAR PÁGINA
-========================================== */
+===================================== */
 
-document.addEventListener("DOMContentLoaded", () => {
+actualizarCarrito();
 
-    actualizarCarrito();
-
-    configurarMenu();
-
-    configurarAnimaciones();
-
-});
+console.log("Perfume Miki está funcionando correctamente.");
